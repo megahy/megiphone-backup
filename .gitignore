@@ -1,0 +1,7 @@
+# local settings and runtime output
+megiphone-profiles.json
+*.log
+
+# OS clutter
+Thumbs.db
+.DS_Store
