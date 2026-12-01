@@ -1,32 +1,38 @@
-﻿Add-Type -AssemblyName System.Windows.Forms
+﻿# Sharp text on high-DPI screens: declare the process DPI-aware BEFORE any window exists.
+try {
+  if (-not ('MegiphoneDpi' -as [type])) {
+    Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class MegiphoneDpi{[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();[DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);}'
+  }
+  $ok = $false
+  try { $ok = [MegiphoneDpi]::SetProcessDpiAwarenessContext([IntPtr](-4)) } catch {}   # per-monitor v2 (Windows 10 1703+)
+  if (-not $ok) { try { [MegiphoneDpi]::SetProcessDPIAware() | Out-Null } catch {} }    # older Windows
+} catch {}
+Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
 $script:ThemeDark = $true
-# Brand palette (Marwan's pick, v2): 0A3033 deep teal, 072123 darker teal, 1DE8B1 mint,
-# CCFFE3 pale mint, F6FCFF near-white.
-# Cards on the dark theme are a slightly lifted blend of the two teals so they stand apart from the
-# background; the Failed counter keeps a red tint (off-palette) so errors stay visible.
+# Color scheme (Marwan's pick, v3): the navy/blue scheme from 1.2.0.
 $script:Pal = @{
   dark = @{
-    bgTop=[System.Drawing.Color]::FromArgb(10,48,51);   bgBot=[System.Drawing.Color]::FromArgb(7,33,35)    # 0A3033 -> 072123
-    card=[System.Drawing.Color]::FromArgb(15,61,66);    inner=[System.Drawing.Color]::FromArgb(7,33,35)    # card: lifted teal blend; inner: 072123
-    text=[System.Drawing.Color]::FromArgb(246,252,255); sub=[System.Drawing.Color]::FromArgb(204,255,227)  # F6FCFF / CCFFE3
-    accent=[System.Drawing.Color]::FromArgb(29,232,177); accentText=[System.Drawing.Color]::FromArgb(7,33,35) # 1DE8B1 with dark text
-    neutral=[System.Drawing.Color]::FromArgb(7,33,35);  neutralText=[System.Drawing.Color]::FromArgb(204,255,227)
-    field=[System.Drawing.Color]::FromArgb(7,33,35)
-    cOK=[System.Drawing.Color]::FromArgb(29,232,177);   cUn=[System.Drawing.Color]::FromArgb(204,255,227)  # mint / pale mint
-    cFail=[System.Drawing.Color]::FromArgb(255,107,94)                                                      # off-palette red for legibility
+    bgTop=[System.Drawing.Color]::FromArgb(11,18,32);   bgBot=[System.Drawing.Color]::FromArgb(24,36,61)
+    card=[System.Drawing.Color]::FromArgb(26,36,58);    inner=[System.Drawing.Color]::FromArgb(15,23,42)
+    text=[System.Drawing.Color]::FromArgb(241,245,249); sub=[System.Drawing.Color]::FromArgb(148,163,184)
+    accent=[System.Drawing.Color]::FromArgb(59,130,246); accentText=[System.Drawing.Color]::White
+    neutral=[System.Drawing.Color]::FromArgb(51,65,85); neutralText=[System.Drawing.Color]::FromArgb(226,232,240)
+    field=[System.Drawing.Color]::FromArgb(15,23,42)
+    cOK=[System.Drawing.Color]::FromArgb(34,197,94);    cUn=[System.Drawing.Color]::FromArgb(56,189,248)
+    cFail=[System.Drawing.Color]::FromArgb(239,68,68)
   }
   light = @{
-    bgTop=[System.Drawing.Color]::FromArgb(246,252,255); bgBot=[System.Drawing.Color]::FromArgb(204,255,227) # F6FCFF -> CCFFE3
-    card=[System.Drawing.Color]::FromArgb(255,255,255);  inner=[System.Drawing.Color]::FromArgb(246,252,255)
-    text=[System.Drawing.Color]::FromArgb(7,33,35);      sub=[System.Drawing.Color]::FromArgb(10,48,51)     # 072123 / 0A3033
-    accent=[System.Drawing.Color]::FromArgb(29,232,177); accentText=[System.Drawing.Color]::FromArgb(7,33,35)
-    neutral=[System.Drawing.Color]::FromArgb(204,255,227); neutralText=[System.Drawing.Color]::FromArgb(7,33,35)
-    field=[System.Drawing.Color]::FromArgb(255,255,255)
-    cOK=[System.Drawing.Color]::FromArgb(11,122,92);     cUn=[System.Drawing.Color]::FromArgb(10,48,51)     # mint deepened for white bg
-    cFail=[System.Drawing.Color]::FromArgb(198,47,37)                                                       # off-palette red
+    bgTop=[System.Drawing.Color]::FromArgb(238,242,247); bgBot=[System.Drawing.Color]::FromArgb(219,228,240)
+    card=[System.Drawing.Color]::White;                  inner=[System.Drawing.Color]::FromArgb(248,250,252)
+    text=[System.Drawing.Color]::FromArgb(15,23,42);     sub=[System.Drawing.Color]::FromArgb(100,116,139)
+    accent=[System.Drawing.Color]::FromArgb(37,99,235);  accentText=[System.Drawing.Color]::White
+    neutral=[System.Drawing.Color]::FromArgb(226,232,240); neutralText=[System.Drawing.Color]::FromArgb(30,41,59)
+    field=[System.Drawing.Color]::White
+    cOK=[System.Drawing.Color]::FromArgb(22,163,74);     cUn=[System.Drawing.Color]::FromArgb(2,132,199)
+    cFail=[System.Drawing.Color]::FromArgb(220,38,38)
   }
 }
 function C($k){ $script:Pal[$(if($script:ThemeDark){'dark'}else{'light'})][$k] }
@@ -100,7 +106,9 @@ function New-FlatBtn($x,$y,$w,$h){
 
 $form = New-Object System.Windows.Forms.Form
 $form.Size = New-Object System.Drawing.Size(820,800); $form.StartPosition='CenterScreen'
-$form.FormBorderStyle = 'FixedSingle'; $form.MaximizeBox = $false
+$form.FormBorderStyle = 'Sizable'; $form.MaximizeBox = $true
+$form.MinimumSize = New-Object System.Drawing.Size(840,840)
+$form.AutoScaleDimensions = New-Object System.Drawing.SizeF(96,96); $form.AutoScaleMode = 'Dpi'
 $form.Font = New-Object System.Drawing.Font('Segoe UI',9.5)
 $form.Add_Paint({
   param($s,$e)
@@ -163,7 +171,7 @@ $script:Pct = 0
 $pbar.Add_Paint({
   param($s,$e)
   try {
-    $g = $e.Graphics; $g.SmoothingMode = 'AntiAlias'
+    $g = $e.Graphics; $g.SmoothingMode = 'AntiAlias'; $g.TextRenderingHint = 'ClearTypeGridFit'
     $rect = $s.ClientRectangle
     if ($rect.Width -le 0 -or $rect.Height -le 0) { return }
     $path = Round-Path $rect 12
@@ -229,7 +237,7 @@ function Apply-Theme {
   $txtDest.BackColor = C 'field'; $txtDest.ForeColor = C 'text'
   $cmbProfile.BackColor = C 'field'; $cmbProfile.ForeColor = C 'text'
   $txtLog.BackColor = C 'inner'
-  $txtLog.ForeColor = $(if($script:ThemeDark){[System.Drawing.Color]::FromArgb(250,245,233)}else{[System.Drawing.Color]::FromArgb(57,37,37)})
+  $txtLog.ForeColor = $(if($script:ThemeDark){[System.Drawing.Color]::FromArgb(203,213,225)}else{[System.Drawing.Color]::FromArgb(51,65,85)})
   foreach ($b in $script:NeutralBtns) { $b.BackColor = C 'neutral'; $b.ForeColor = C 'neutralText' }
   $btnStart.BackColor = C 'accent'; $btnStart.ForeColor = C 'accentText'
   $pbar.Invalidate()
@@ -349,6 +357,21 @@ $btnStart.Add_Click({
 })
 
 Update-ProfileList
+
+# ---- resizable layout: cards stretch with the window, the log takes the extra height ----
+foreach ($cd in @($card1,$card2,$card3,$card4)) { $cd.Anchor = 'Top,Left,Right' }
+$card5.Anchor = 'Top,Bottom,Left,Right'
+$txtLog.Anchor = 'Top,Bottom,Left,Right'
+$txtDest.Anchor = 'Top,Left,Right'
+$btnBrowse.Anchor = 'Top,Right'; $lblProf.Anchor = 'Top,Right'; $cmbProfile.Anchor = 'Top,Right'; $btnSaveProf.Anchor = 'Top,Right'
+$btnTheme.Anchor = 'Top,Right'; $btnLang.Anchor = 'Top,Right'
+$pbar.Anchor = 'Top,Left,Right'
+$lblStat.Anchor = 'Top,Left,Right'
+$lblMB.Anchor = 'Top,Right'
+$lblNote.Anchor = 'Bottom,Left,Right'
+# rounded corners are regions sized at creation: re-apply them when a card is resized
+foreach ($cd in @($card1,$card2,$card3,$card4,$card5)) { $cd.Add_Resize({ param($s,$e) Set-Round $s 12 }) }
+
 Apply-Theme
 Apply-Lang
 [void]$form.ShowDialog()

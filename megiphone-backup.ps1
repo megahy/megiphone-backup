@@ -1,7 +1,10 @@
 ﻿<#
- megiphone-backup 1.4.0  -  copy photos and videos from an iPhone/iPad to a Windows PC over USB.
+ megiphone-backup 2.0.0  -  copy photos and videos from an iPhone/iPad to a Windows PC over USB.
  Copyright (C) 2026 Marwan Megahy. License: GPL-3.0.
  Separate from megahy-backup (Android). Needs Apple's USB driver (Apple Devices app or iTunes).
+ 2.0.0: the window is now a local web page (opens in your browser, like megahy-backup). Same engine and features. Listens on 127.0.0.1 only.
+ 1.5.0: sharper text (DPI-aware, ClearType); real .exe build script; resizable window; back to the 1.2.0 navy/blue color scheme (Marwan's pick), keeping the drawn icons,
+        the thick rounded progress bar with percent, and both themes. No feature changes.
  1.4.0: restyled to Marwan's second palette (deep teal 0A3033, darker teal 072123, mint 1DE8B1,
         pale mint CCFFE3, near-white F6FCFF) in both themes. No feature changes.
  1.3.0: restyled to Marwan's brand palette (Seedling/Sow/Redwood/Terracotta/Rainfall/Foliage/Sprout/Mist/Pebble)
@@ -27,10 +30,14 @@ param(
   [string]$Restore = '',          # local file/folder to copy back onto the iPhone (experimental)
   [string]$Profile = '',          # named profile: load its settings, save back after the run
   [string]$Schedule = '',         # 'HH:mm' registers a daily scheduled backup, 'off' removes it
-  [switch]$Dark                   # start the GUI in dark mode
+  [switch]$Dark,                  # (old WinForms window only)
+  [switch]$Web,                   # 2.0.0: local web interface in the browser (127.0.0.1 only)
+  [int]$Port = 0,                 # web: fixed port (default: random free port)
+  [switch]$NoBrowser,             # web: do not open the browser automatically
+  [string]$WebInfoFile = ''       # web: write the page address to this file (tests)
 )
 $ErrorActionPreference = 'Stop'
-$script:Version = '1.4.0'
+$script:Version = '2.0.0'
 $script:Stop = $false
 $script:Paused = $false
 $script:Sim = ($Simulate -ne '')
@@ -80,7 +87,7 @@ $script:Lang = $Lang
 
 $script:Log = { param($m) Write-Host $m }
 function Say($m){ & $script:Log ("[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $m) }
-function Pump { if (-not $NoGui) { [System.Windows.Forms.Application]::DoEvents() } }
+function Pump { if ($script:WebMode) { Service-Web } elseif (-not $NoGui -and -not $Web) { [System.Windows.Forms.Application]::DoEvents() } }
 
 # ---------- keep the PC awake while copying ----------
 $script:IsWin = ($PSVersionTable.PSEdition -ne 'Core') -or $IsWindows
@@ -96,7 +103,13 @@ function Set-StayAwake([bool]$on){
 }
 
 # ---------- profiles ----------
-function Get-ProfilePath { Join-Path $PSScriptRoot 'megiphone-profiles.json' }
+# When compiled to an .exe, $PSScriptRoot is empty: use the folder of the running program instead.
+$script:AppDir = $PSScriptRoot
+$script:AppExe = ''
+if (-not $script:AppDir) {
+  try { $script:AppExe = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName; $script:AppDir = Split-Path -Parent $script:AppExe } catch { $script:AppDir = (Get-Location).Path }
+}
+function Get-ProfilePath { Join-Path $script:AppDir 'megiphone-profiles.json' }
 function Read-Profiles {
   $p = Get-ProfilePath
   if (Test-Path -LiteralPath $p) { try { return (Get-Content -LiteralPath $p -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { return $null } }
@@ -460,9 +473,14 @@ function Invoke-Restore($localPath,$onProgress){
 
 # ---------- scheduled daily backup (Windows Task Scheduler) ----------
 function Get-ScheduleCommand($time,$dest){
-  $ps1 = Join-Path $PSScriptRoot 'megiphone-backup.ps1'
-  $arg = "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$ps1`" -NoGui -Destination `"$dest`""
-  return "schtasks /Create /F /SC DAILY /ST $time /TN `"megiphone-backup daily`" /TR `"powershell.exe $arg`""
+  $q = '"'
+  if ($script:AppExe) {
+    $run = '\' + $q + $script:AppExe + '\' + $q + ' -NoGui -Destination \' + $q + $dest + '\' + $q
+  } else {
+    $ps1 = Join-Path $PSScriptRoot 'megiphone-backup.ps1'
+    $run = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File \' + $q + $ps1 + '\' + $q + ' -NoGui -Destination \' + $q + $dest + '\' + $q
+  }
+  return ('schtasks /Create /F /SC DAILY /ST ' + $time + ' /TN ' + $q + 'megiphone-backup daily' + $q + ' /TR ' + $q + $run + $q)
 }
 function Set-BackupSchedule($time,$dest){
   if ($time -eq 'off') {
@@ -543,4 +561,4 @@ if ($NoGui -or $Restore -ne '' -or $Schedule -ne '') {
 }
 
 # ---------- GUI (separate file, loaded only when interactive) ----------
-. (Join-Path $PSScriptRoot "megiphone-gui.ps1")
+if ($Web) { . (Join-Path $PSScriptRoot "megiphone-web.ps1") } else { . (Join-Path $PSScriptRoot "megiphone-gui.ps1") }

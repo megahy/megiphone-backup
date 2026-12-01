@@ -1,12 +1,26 @@
-megiphone-backup 1.4.0  (separate from megahy-backup for Android)
+﻿megiphone-backup 2.0.0  (separate from megahy-backup for Android)
 Copy the photos and videos from an iPhone/iPad to your Windows PC over USB.
 
-NEW IN 1.4.0
- - Restyled to Marwan's new palette: deep teal background, darker-teal cards and log,
-   mint accent (Start button, progress bar, active states), pale-mint secondary text
-   and counters, near-white main text - in both Dark and Light themes.
- - The Failed counter keeps a red tint so errors stand out (the palette has no red).
- - No feature changes; everything from 1.3.0 works the same.
+NEW IN 2.0.0
+ - The window is now a page in your web browser, like megahy-backup. Double-click
+   START-megiphone-backup.cmd and your default browser opens the page.
+ - It runs only on this PC (address 127.0.0.1, a random free port, plus a private
+   one-time key in the link). Nothing is reachable from the network or the internet.
+   Closing the tab does not stop it: press Quit on the page (it also stops by itself
+   after 15 minutes without the page open, if no copy is running).
+ - Same navy/blue design, drawn icons, thick progress bar, Light/Dark, English/Arabic.
+   The page resizes with the browser window and stays sharp at any zoom.
+ - Same engine and features as 1.5.0. Nothing else changed.
+ - The old WinForms window is still in megiphone-gui.ps1 (run megiphone-backup.ps1 without -Web).
+
+NEW IN 1.5.0
+ - Back to the navy/blue color scheme from 1.2.0 (Marwan's pick), keeping the drawn
+   icons, the thick rounded progress bar with the percent inside, and both themes.
+ - The window can now be resized and maximized; cards, the progress bar and the log
+   grow with it (minimum size kept so nothing crushes).
+ - Text is sharper on high-resolution screens (the app now declares itself DPI-aware and draws text with ClearType).
+ - BUILD-EXE.cmd makes a single megiphone-backup.exe (see below).
+ - No feature changes; everything from 1.4.0 works the same.
 
 NEW IN 1.3.0
  - Restyled to Marwan's color palette (Seedling, Sow, Redwood, Terracotta, Rainfall,
@@ -40,6 +54,12 @@ BEFORE YOU START (once)
  3. Tap "Trust" / "Allow" on the iPhone. If asked about transferring photos, allow it.
  4. If you use iCloud Photos: on the iPhone go to Settings > Photos and choose "Download and Keep Originals",
     then wait for it to finish. Otherwise only small "optimized" copies are on the phone and only those can be copied.
+
+MAKE A SINGLE .EXE (optional)
+ Double-click BUILD-EXE.cmd. It needs internet once (it installs the free ps2exe builder from the PowerShell
+ Gallery) and makes megiphone-backup.exe in the same folder. The .exe is unsigned: Windows SmartScreen may show
+ "Windows protected your PC" and some antivirus tools flag script-made .exe files. Build it yourself from the
+ files in this folder so you know what is inside. You can also skip the .exe and use START-megiphone-backup.cmd.
 
 HOW TO USE
  1. Double-click START-megiphone-backup.cmd.
