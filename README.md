@@ -62,9 +62,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -STA -File megiphone-backup.ps1 -N
 
 ## Screenshots
 
-![Interface mockup](screenshots/window-mockup.png)
-
-*Interface mockup - an illustrative render of the main window layout, not a screenshot.*
+<img width="820" height="858" alt="window-mockup" src="https://github.com/user-attachments/assets/b1acd40b-b522-41bf-90fd-db2d8e350538" />
 
 ## Privacy
 
