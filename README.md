@@ -82,11 +82,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -STA -File megiphone-backup.ps1 -N
 
 ## Screenshots
 
-![Dark theme, English](screenshots/web-page-dark-english.png)
+<img width="1100" height="1000" alt="web-page-dark-english" src="https://github.com/user-attachments/assets/53d2cdea-d6b1-44fc-aaff-c0d36c4e1afa" />
+<img width="1100" height="1000" alt="web-page-light-arabic" src="https://github.com/user-attachments/assets/6ac533c1-4e91-4bb5-8d21-bc45310f68a9" />
 
-![Light theme, Arabic](screenshots/web-page-light-arabic.png)
 
-*Captures of the real browser page (Chrome on Linux) while it ran a simulated 120-file backup from a plain folder acting as a phone. They are not Windows screenshots and show no real iPhone.*
 
 ## Privacy
 
